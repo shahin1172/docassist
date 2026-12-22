@@ -1,0 +1,97 @@
+
+ کل موضوع به این شکل است که متن را به پاراگراف و پاراگراف را به تعدادی جمله تبدیل میکنیم...بعد یک مخزن دائم
+ و یک مخزن موقت میسازیم...لوپی میسازیم که در هر چرخش یک جمله را بردارد....تعداد توکن هایش رو بشمارد...
+ اگر کمتر از حد مجاز بود در داخل مخزن موقت میماند و در لوپ بعدی اگر تعداد توکن های لوپ جدید به علاوه آنچه در
+  مخزن موقت قرار دارد بیشتر از حد مجاز بود اول مخزن موقت را خالی میکنیم و داخل مخزن دائم میریزیم و توکن های
+      حاصله از لوپ دوم را در مخزن موقت میریزیم و صبر میکنیم تا در لوپ بعدی همین چرخه اجرا شود
+در صورتی که در ابتدای بررسی جمله دیدیم که تعداد توکن های جمله از حد مجاز بیشتر است باید ابتدا مخزن موقت را خالی کنیم
+سپس لوپ جدید را آغاز کنیم که در هر لوپ به اندازهی مجاز توکن در مخزن دائم قرار دهد..در واقع جمله را اسلایس کرده
+و توکن های هر اسلایس که به اندازه یا کمتر از حد مجازند به داخل مخزن دائم میروند
+
+
+from pathlib import Path
+import tiktoken
+import re
+
+# Find the document file
+file_path = Path("sample_document.txt")
+
+# Read the document
+text = file_path.read_text(encoding="utf-8")
+
+# Load the tokenizer
+encoding = tiktoken.get_encoding("cl100k_base")
+
+# Convert text into tokens
+tokens = encoding.encode(text)
+
+
+
+chunk_size = 30
+
+# Step 1: Split document into paragraphs
+paragraphs = text.split("\n\n")
+
+# Step 2: Split paragraphs into sentences
+sentences = []
+
+for paragraph in paragraphs:
+    paragraph = paragraph.strip()
+
+    if not paragraph:
+        continue
+
+    paragraph_sentences = re.split(r'(?<=[.!?])\s+', paragraph)
+# این خط پاراگراف ها را با شرایط خاصی که اهمیت ندارد تبدیل به جمله میکند...یعنی بعد از اینجا به جای تعدادی پاراگراف
+ما تعدادی جمله داریم
+
+    for sentence in paragraph_sentences:
+        if sentence.strip():
+            sentences.append(sentence.strip())
+لیست سنتنز یه لیست از جملاتی خواهد بود که در بالا  در متغیر پاراگراف  سنتنز بدست آوردیم...در بالا فقط یک مقداری
+تمیز کاری انجام میدهد و در متغیر سنتنز جای گذاری میکند
+# Step 3: Build chunks
+chunks = [] مخزن دائم
+current_chunk = [] مخزن موقت
+
+for sentence in sentences:
+    sentence_tokens = encoding.encode(sentence)
+    اینجا در هر جمله شروع به گشتن میکنیم و آن جمله را به تعدادی توکن تبدیل میکنیم...
+    تبدیل توکن به وسیله ماشین انکودینگ دات انکود انجام میشود
+    # Handle sentences larger than chunk_size
+    if len(sentence_tokens) > chunk_size:
+در این قسمت ما اگر میزان توکن ها بیشتر از حد استاندارد بود :
+        if current_chunk:
+            chunks.append(current_chunk)
+            current_chunk = []
+اول کارنت چانک را که مخزن موقت است در داخل مخزن دائم که چانک باشد تخلیه میکنیم و کارنت چانک خالی میشود
+        for i in range(0, len(sentence_tokens), chunk_size):
+            chunks.append(sentence_tokens[i:i + chunk_size])
+بعد به وسیله ی این لوپ توکن های جمله ی جدید را به اندازه تعداد مجاز به داخل چانک اصلی تزریق میکنیم...هر لیست توککن
+داخل یک لیست مجزا داخل چانک قرار میگیرد به این ترتیب چانک اصلی تعدادی لیست است که توکن های داخل آن هیچگاه از
+تعداد مجاز بیشتر نمیشوند
+
+        continue
+
+    # Start a new chunk if the sentence does not fit
+فعال شدن این بخش در صورتی اتفاق میوفتد که تعداد توکن های جمله بیشتر از حد استاندارد نباشند
+    current_size = len(current_chunk)
+
+    if current_size + len(sentence_tokens) > chunk_size:
+        chunks.append(current_chunk)
+        current_chunk = []
+در اینجا اگر تعداد توکن هایی که از جمله قبلی در مخزن موقت باقی مانده اند به علاوه توکن های جمله جدید از
+حد مجاز بیشتر باشند توکن ها ی مخزن موقت در مخزن ثابت تخلیه میشوند که مخزن موقت برای جمله جدید جا داشته باشد
+    current_chunk.extend(sentence_tokens)
+و در بالا جمله جدید به داخل مخزن موقت انتقال داده میشود
+# Save the final chunk
+if current_chunk:
+    chunks.append(current_chunk)
+
+# Step 4: Display chunks
+print("\nTotal chunks:", len(chunks))
+
+for index, chunk in enumerate(chunks, start=1):
+    print(f"\nChunk {index}:")
+    print(encoding.decode(chunk))
+    print("Token count:", len(chunk))

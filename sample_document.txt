@@ -1,0 +1,9 @@
+Artificial Intelligence is a field of computer science.
+It focuses on building systems that can perform tasks that normally require human intelligence.
+
+Large Language Models are a type of Artificial Intelligence.
+They can understand and generate human language.
+They are trained on large amounts of text data.
+
+Retrieval-Augmented Generation is a technique used to improve the answers of language models.
+It retrieves relevant information from documents before generating an answer.
